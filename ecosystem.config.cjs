@@ -1,7 +1,7 @@
 module.exports = {
   apps: [{
     name: "nvoidai-connect",
-    cwd: "/opt/nvoidai/connect",
+    cwd: "/opt/nvoidai/frontend/mcp.nvoidai.com",
     script: "node",
     args: "dist/index.js",
     instances: 1,
@@ -14,7 +14,7 @@ module.exports = {
       NODE_ENV: "production",
       PORT: 3200,
       HOST: "127.0.0.1",
-      PUBLIC_BASE_URL: "https://nvoidai.com",
+      PUBLIC_BASE_URL: "https://mcp.nvoidai.com",
       TRUST_PROXY: "1",
     },
   }],
