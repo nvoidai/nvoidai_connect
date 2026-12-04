@@ -63,7 +63,7 @@ The landing page at `/mcp` explains the connection, setup steps, available tools
 The MCP server calls the Nvoid agent API from the server side:
 
 ```
-AI client → https://nvoidai.com/mcp → Nvoid Connect → https://agent.nvoidai.com/agent/crawl
+AI client → https://nvoidai.com/mcp → NvoidAI Connect → https://agent.nvoidai.com/agent/crawl
                                                         /agent/crawl/jobs/{id}
                                                         /agent/recommend
                                                         /agent/stats
