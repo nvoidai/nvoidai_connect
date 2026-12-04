@@ -72,7 +72,7 @@ function landing(url: string): string {
   const logo = "/mcp/assets/logo.svg";
   const favicon = "/mcp/assets/logo.svg";
   const toolItems = TOOLS.map((tool) => "<li><code>" + esc(tool) + "</code></li>").join("");
-  return \`<!doctype html>
+  return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -83,7 +83,7 @@ function landing(url: string): string {
   <meta property="og:site_name" content="NvoidAI">
   <meta property="og:title" content="NvoidAI Connect — Find jobs with any AI">
   <meta property="og:description" content="One secure, read-only MCP connection for searching NvoidAI jobs from your AI assistant.">
-  <link rel="icon" type="image/svg+xml" href="\${favicon}">
+  <link rel="icon" type="image/svg+xml" href="${favicon}">
   <link rel="manifest" href="/mcp/assets/site.webmanifest">
   <title>NvoidAI Connect — Find jobs with any AI</title>
   <style>
@@ -157,7 +157,7 @@ function landing(url: string): string {
 <body>
   <header class="shell topbar">
     <a class="brand" href="https://nvoidai.com/" aria-label="NvoidAI home">
-      <img src="\${logo}" alt="">
+      <img src="${logo}" alt="">
       <span>Nvoid<span>AI</span></span>
     </a>
     <div class="top-actions">
@@ -172,7 +172,7 @@ function landing(url: string): string {
         <h1>Your next job.<br><em>Any AI assistant.</em></h1>
         <p class="lead">Connect NvoidAI to the AI assistant you already use. Search live job opportunities, compare matches and open original application links through one simple, read-only connection.</p>
         <div class="endpoint">
-          <span class="endpoint-copy" id="endpoint">\${u}</span>
+          <span class="endpoint-copy" id="endpoint">${u}</span>
           <button class="copy" id="copy-url" type="button">Copy URL</button>
         </div>
         <p class="fine" id="copy-status">No NvoidAI account or client-side API key required.</p>
@@ -201,7 +201,7 @@ function landing(url: string): string {
     <section class="section" aria-labelledby="steps-title">
       <div class="section-head"><div><h2 id="steps-title">Connect in three steps</h2><p class="section-sub">No account setup. No browser extension. No API key to share.</p></div></div>
       <div class="steps">
-        <article class="step"><span class="step-num">01 / COPY</span><strong>Copy the MCP URL</strong><p>Use the endpoint shown above: \${u}</p></article>
+        <article class="step"><span class="step-num">01 / COPY</span><strong>Copy the MCP URL</strong><p>Use the endpoint shown above: ${u}</p></article>
         <article class="step"><span class="step-num">02 / CONNECT</span><strong>Add a remote MCP server</strong><p>Open your AI assistant's connector settings and paste the URL.</p></article>
         <article class="step"><span class="step-num">03 / SEARCH</span><strong>Ask for jobs</strong><p>Try “Find Java developer jobs in Pune paying 10–20 LPA.”</p></article>
       </div>
@@ -220,7 +220,7 @@ function landing(url: string): string {
       <div class="notice"><span class="notice-icon" aria-hidden="true">✓</span><div><strong>Read-only by design</strong><p>NvoidAI Connect can discover jobs and return original apply links. It never submits applications or changes candidate or employer data.</p></div></div>
     </section>
   </main>
-  <footer><div class="shell footer-inner"><span class="footer-brand">NvoidAI Connect</span><span>Job discovery, wherever you use AI.</span><span>© \${new Date().getFullYear()} NvoidAI</span></div></footer>
+  <footer><div class="shell footer-inner"><span class="footer-brand">NvoidAI Connect</span><span>Job discovery, wherever you use AI.</span><span>© ${new Date().getFullYear()} NvoidAI</span></div></footer>
   <script>
     (function(){
       var button=document.getElementById("copy-url");
@@ -240,5 +240,5 @@ function landing(url: string): string {
     })();
   </script>
 </body>
-</html>\`;
+</html>`;
 }
