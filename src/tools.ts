@@ -57,7 +57,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
 
   server.registerTool("search_jobs", {
     title: "Search jobs",
-    description: "Search live job postings by title, location, country, job type, salary and company. Returns a page of jobs with canonical NvoidAI job-page links and original employer destinations, newest first.",
+    description: "Search live job postings by title, location, country, job type, salary and company. Returns a page of jobs newest first. The primary url and applyUrl open the NvoidAI job detail page; originalApplyUrl keeps the employer application destination.",
     inputSchema: { ...filters, companyName: z.string().max(80).optional().describe('Employer name; a prefix matches every company starting with it ("tata").'), ...paging },
     annotations: READ_ONLY,
   }, async (a) => {
@@ -72,7 +72,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
 
   server.registerTool("get_job", {
     title: "Get a job",
-    description: "The full description and details of one job, by the id returned from search_jobs or recommend_jobs.",
+    description: "The full description and details of one job. url and applyUrl open its NvoidAI job detail page; originalApplyUrl is the employer application destination.",
     inputSchema: { id: z.string().regex(/^[a-f0-9]{16}$/, "a job id is 16 lowercase hex characters").describe("Job id from a search result.") },
     annotations: READ_ONLY,
   }, async ({ id }) => {
@@ -116,7 +116,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   const json = (o: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(o) }] });
   server.registerTool("search", {
     title: "Search jobs (free text)",
-    description: 'Search jobs with one free-text query such as "java developer in pune" or "remote react jobs". Returns ids to use with fetch.',
+    description: 'Search jobs with one free-text query such as "java developer in pune" or "remote react jobs". Returns NvoidAI job-page links and original employer application destinations, with ids to use with fetch.',
     inputSchema: { query: z.string().min(2).max(200).describe("What to search for.") },
     annotations: READ_ONLY,
   }, async ({ query }) => {
@@ -127,7 +127,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   });
   server.registerTool("fetch", {
     title: "Fetch a job",
-    description: "The full text of one job by the id returned from search.",
+    description: "The full text of one job by the id returned from search, including its NvoidAI job page and original employer application destination.",
     inputSchema: { id: z.string().regex(/^[a-f0-9]{16}$/, "a job id is 16 lowercase hex characters").describe("Job id from search.") },
     annotations: READ_ONLY,
   }, async ({ id }) => {
