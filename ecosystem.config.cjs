@@ -1,4 +1,3 @@
-// pm2 start ecosystem.config.cjs   (after `npm ci && npm run build`; settings come from the .env file in cwd)
 module.exports = {
   apps: [{
     name: "nvoidai-connect",
@@ -11,6 +10,12 @@ module.exports = {
     watch: false,
     max_memory_restart: "512M",
     time: true,
-    env: { NODE_ENV: "production", PORT: 3200, HOST: "127.0.0.1", TRUST_PROXY: "1" },
+    env: {
+      NODE_ENV: "production",
+      PORT: 3200,
+      HOST: "127.0.0.1",
+      PUBLIC_BASE_URL: "https://nvoidai.com",
+      TRUST_PROXY: "1",
+    },
   }],
 };
