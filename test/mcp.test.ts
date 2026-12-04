@@ -149,7 +149,7 @@ describe("public MCP server", () => {
     const page = await (await fetch(`${url}/mcp`, { headers: { accept: "text/html" } })).text();
     assert.match(page, /http:\/\/127\.0\.0\.1:/); assert.match(page, /NvoidAI Connect — Job discovery for your AI/); assert.match(page, /Copy endpoint/); assert.doesNotMatch(page, new RegExp(KEY));
     assert.match(page, /favicon\.ico\?v=4/); assert.match(page, /favicon-96x96\.png\?v=4/); assert.match(page, /apple-touch-icon\.png\?v=4/);
-    assert.match(page, /Your AI assistant/); assert.match(page, /Six tools/); assert.match(page, /NvoidAI is the candidate destination/); assert.match(page, /Copy example prompt/); assert.match(page, /Security and boundaries/); assert.match(page, /max-width:900px/); assert.match(page, /max-width:620px/); assert.match(page, /max-width:360px/); assert.match(page, /min\\(calc\\(100% - 48px\\),700px\\)/);
+    assert.match(page, /Your AI assistant/); assert.match(page, /Six tools/); assert.match(page, /NvoidAI is the candidate destination/); assert.match(page, /Copy example prompt/); assert.match(page, /Security and boundaries/); assert.match(page, /max-width:900px/); assert.match(page, /max-width:620px/); assert.match(page, /max-width:360px/); assert.match(page, /min\(calc\(100% - 48px\),700px\)/);
     const slashPage = await fetch(`${url}/mcp/`, { headers: { accept: "text/html" }, redirect: "manual" }); assert.equal(slashPage.status, 200); assert.match(await slashPage.text(), /NvoidAI Connect — Job discovery for your AI/);
     assert.equal((await fetch(`${url}/health`)).status, 200);
     const logo = await fetch(`${url}/mcp/assets/logo.svg`); assert.equal(logo.status, 200); assert.match(await logo.text(), /<svg/);
