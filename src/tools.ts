@@ -36,7 +36,7 @@ const MARKET_SLUGS: Record<string, string> = {
   IE: "en-ie", ZA: "en-za", BR: "en-br", NG: "en-ng", KE: "en-ke"
 };
 const COUNTRY_CODES: Record<string, string> = {
-  INDIA: "IN", "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US",
+  INDIA: "IN", "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US", USA: "US",
   PAKISTAN: "PK", "UNITED KINGDOM": "GB", UK: "GB", SERBIA: "RS",
   GEORGIA: "GE", CANADA: "CA", AUSTRALIA: "AU", "NEW ZEALAND": "NZ",
   "UNITED ARAB EMIRATES": "AE", UAE: "AE", "SAUDI ARABIA": "SA",
