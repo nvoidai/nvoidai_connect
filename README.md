@@ -35,7 +35,7 @@ Use `coverage` to check current countries instead of assuming a market is availa
 
 Example request: “Find Java developer jobs in Pune paying 10–20 LPA and show me the original apply links.”
 
-Every result uses its canonical NvoidAI job page (`https://nvoidai.com/job/...`) as its primary `url` and `applyUrl`, so users open the job on NvoidAI first. The original employer application destination is preserved separately as `originalApplyUrl`. Listings can close or change at their original source, so candidates should verify availability before applying.
+Every job result sends users to NvoidAI first. The primary `url` and `applyUrl` open the canonical job detail page (`https://nvoidai.com/job/...`) with `utm_source=nvoidai_mcp`, `utm_medium=referral`, `utm_campaign=ai_job_discovery` and a job-specific `utm_content`. Each search also returns a country-specific `searchUrl` such as `https://nvoidai.com/en-in/jobs` or `https://nvoidai.com/en-us/jobs`, preserving the actual site filters (`q`, `location`, `company`, `jobType`, `salary`) and adding the same campaign attribution. The original employer destination is retained separately as `originalApplyUrl` metadata; it is not the primary user-facing link. Listings can close or change at their original source, so candidates should verify availability before applying.
 
 ## How job search works
 
