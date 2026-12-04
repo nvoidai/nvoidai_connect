@@ -69,7 +69,7 @@ describe("public MCP server", () => {
     assert.deepEqual(Object.fromEntries(call.query), { jobTitle: "java developer", location: "Pune", country: "IN", jobType: "full-time", salary: "10-20", companyName: "acme", page: "0", size: "10" });
     assert.match(text(r), /42 jobs found \(page 1 of 21\)/); assert.match(text(r), /Java Developer 1 — Acme Pvt Ltd · Pune, Maharashtra, India · ₹12–18 LPA/);
     assert.match(text(r), /apply: https:\/\/boards\.example\/acme\/1\/apply/); assert.match(text(r), /Source: NvoidAI/); assert.doesNotMatch(text(r), /greenhouse/); assert.equal(r.structuredContent.jobs[0].source, "NvoidAI"); assert.equal(r.structuredContent.jobs[0].provider, "NvoidAI"); assert.match(text(r), /call again with page=1/);
-    assert.equal(r.structuredContent.total, 42); assert.equal(r.structuredContent.jobs.length, 2); assert.equal(r.structuredContent.jobs[0].applyUrl, "https://boards.example/acme/1/apply");
+    assert.equal(r.structuredContent.total, 42); assert.equal(r.structuredContent.jobs.length, 2); assert.equal(r.structuredContent.jobs[0].applyUrl, "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001"); assert.equal(r.structuredContent.jobs[0].url, "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001"); assert.equal(r.structuredContent.jobs[0].originalApplyUrl, "https://boards.example/acme/1/apply");
     await c.close();
   });
 
@@ -125,9 +125,9 @@ describe("public MCP server", () => {
   it("offers the search and fetch tools ChatGPT connectors expect (one JSON text item each)", async () => {
     const { url } = await start(); const c = await connect(url);
     const s: any = await c.callTool({ name: "search", arguments: { query: "java developer in pune" } });
-    const parsed = JSON.parse(text(s)); assert.equal(parsed.results.length, 2); assert.deepEqual(Object.keys(parsed.results[0]).sort(), ["id", "provider", "source", "title", "url"]); assert.equal(parsed.results[0].source, "NvoidAI"); assert.equal(parsed.results[0].provider, "NvoidAI");
+    const parsed = JSON.parse(text(s)); assert.equal(parsed.results.length, 2); assert.deepEqual(Object.keys(parsed.results[0]).sort(), ["applyUrl", "id", "originalApplyUrl", "provider", "source", "title", "url"]); assert.equal(parsed.results[0].source, "NvoidAI"); assert.equal(parsed.results[0].provider, "NvoidAI"); assert.equal(parsed.results[0].url, "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001"); assert.equal(parsed.results[0].applyUrl, parsed.results[0].url); assert.equal(parsed.results[0].originalApplyUrl, "https://boards.example/acme/1/apply");
     const f: any = await c.callTool({ name: "fetch", arguments: { id: parsed.results[0].id } });
-    const doc = JSON.parse(text(f)); assert.equal(doc.id, "a000000000000001"); assert.match(doc.text, /Spring Boot/); assert.match(doc.url, /apply/);
+    const doc = JSON.parse(text(f)); assert.equal(doc.id, "a000000000000001"); assert.match(doc.text, /Spring Boot/); assert.equal(doc.url, "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001"); assert.equal(doc.applyUrl, doc.url); assert.equal(doc.originalApplyUrl, "https://boards.example/acme/1/apply");
     await c.close();
   });
 
