@@ -127,14 +127,15 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
 
   server.registerTool("get_job", {
     title: "Get a job",
-    description: "The full description and details of one job. url and applyUrl open its UTM-tagged NvoidAI job detail page; originalApplyUrl is the employer application destination.",
+    description: "The full description and details of one job. url and applyUrl open its UTM-tagged NvoidAI job detail page; searchUrl opens the matching NvoidAI jobs listing page. Original employer URLs are metadata only.",
     inputSchema: { id: z.string().regex(/^[a-f0-9]{16}$/, "a job id is 16 lowercase hex characters").describe("Job id from a search result.") },
     annotations: READ_ONLY,
   }, async ({ id }) => {
     try {
       const j = await agent.job(id), description = (j.description ?? j.summary ?? "").slice(0, 6000);
       const facts = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.level, j.experience ? `${j.experience.min}-${j.experience.max} years` : ""].filter(Boolean).join(" · ");
-      return ok(`${j.title}\n${facts}\nApply on NvoidAI: ${link(j)}\nOriginal employer application: ${originalApplyLink(j)}\nSource: ${PLATFORM_SOURCE}\n\n${description}`, { ...compact(j), description, searchUrl: searchPageLink({ jobTitle: j.title, location: j.location.city ?? undefined }, j.location.country), source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, noticePeriodDays: j.noticePeriodDays });
+      const searchUrl = searchPageLink({ jobTitle: j.title, location: j.location.city ?? undefined }, j.location.country);
+      return ok(`${j.title}\n${facts}\nOpen on NvoidAI: ${link(j)}\nBrowse jobs: ${searchUrl}\nSource: ${PLATFORM_SOURCE}\n\n${description}`, { ...compact(j), description, searchUrl, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, noticePeriodDays: j.noticePeriodDays });
     } catch (e) { return explain(e); }
   });
 
@@ -195,5 +196,6 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   });
   return server;
 }
+
 
 
