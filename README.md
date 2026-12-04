@@ -71,17 +71,22 @@ Create or preserve a server-side `.env` file in the application directory. The t
 
 Never publish a real `.env` file or API key. If a real key was committed to a public repository, rotate it at the agent API; deleting the file in a later commit does not remove it from earlier Git history.
 
-## Install and run
+## Run locally first
+
+Use Node.js 20.12 or newer. Keep your existing `.env` file in the project root; `src/config.ts` loads it automatically. Do not paste the agent API key into an AI client or the browser.
 
 ```bash
+node --version
 npm ci
 npm run typecheck
 npm test
 npm run build
-npm start
+npm run dev
 ```
 
-The HTTP server listens on port 3200 and exposes `/mcp`, `/mcp/info` and `/health`. Local stdio clients can use `npm run stdio`.
+Open `http://localhost:3200/mcp` in a browser. The local landing page detects localhost and shows the local MCP URL even when your `.env` contains the production public URL. Verify `http://localhost:3200/health` and `http://localhost:3200/mcp/info`. Connect a local MCP client to `http://localhost:3200/mcp` and call `coverage`, then `search_jobs` with `jobTitle: "java developer"`, `location: "Pune"`, `country: "IN"` and `size: 3`. Stop the dev server with Ctrl+C. Local stdio clients can use `npm run stdio`.
+
+The HTTP server listens on port 3200 and exposes `/mcp`, `/mcp/info`, `/mcp/assets/*` and `/health`.
 
 ## Deploy on nvoidai.com
 
