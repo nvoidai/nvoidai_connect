@@ -26,7 +26,7 @@ const where = (j: Job) => [j.location.city, j.location.state, j.location.country
 const link = (j: Job) => j.applyUrl || j.url;
 const PLATFORM_SOURCE = "NvoidAI";
 function line(j: Job, n: number, extra = ""): string {
-  const bits = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.postedAt ? `posted ${ago(j.postedAt)}` : "", PLATFORM_SOURCE].filter(Boolean).join(" · ");
+  const bits = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.postedAt ? `posted ${ago(j.postedAt)}` : "", `Source: ${PLATFORM_SOURCE}`].filter(Boolean).join(" · ");
   return `${n}. ${j.title}${bits ? ` — ${bits}` : ""}${extra}\n   id: ${j.id} · apply: ${link(j)}`;
 }
 const compact = (j: Job) => ({ id: j.id, title: j.title, company: j.company, location: where(j), city: j.location.city, state: j.location.state, country: j.location.country, jobType: j.jobType, workMode: j.workMode, level: j.level, salary: j.salary?.label ?? null, skills: j.skills.slice(0, 8), summary: j.summary, postedAt: j.postedAt, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, applyUrl: link(j) });
@@ -69,7 +69,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
     try {
       const j = await agent.job(id), description = (j.description ?? j.summary ?? "").slice(0, 6000);
       const facts = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.level, j.experience ? `${j.experience.min}-${j.experience.max} years` : ""].filter(Boolean).join(" · ");
-      return ok(`${j.title}\n${facts}\nApply: ${link(j)}\nSource: ${j.source.name}\n\n${description}`, { ...compact(j), description, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, noticePeriodDays: j.noticePeriodDays });
+      return ok(`${j.title}\n${facts}\nApply: ${link(j)}\nSource: ${PLATFORM_SOURCE}\n\n${description}`, { ...compact(j), description, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, noticePeriodDays: j.noticePeriodDays });
     } catch (e) { return explain(e); }
   });
 
@@ -112,7 +112,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   }, async ({ query }) => {
     try {
       const r = await agent.search({ jobTitle: query, page: 0, size: cfg.maxSize });
-      return json({ results: r.jobs.map((j) => ({ id: j.id, title: `${j.title}${j.company ? ` — ${j.company}` : ""} (${where(j)})`, url: link(j) })) });
+      return json({ results: r.jobs.map((j) => ({ id: j.id, title: `${j.title}${j.company ? ` — ${j.company}` : ""} (${where(j)})`, url: link(j), source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE })) });
     } catch (e) { return explain(e); }
   });
   server.registerTool("fetch", {
