@@ -8,6 +8,8 @@ import { createApp } from "../src/http.js";
 
 // ---- a mock of the Nvoid agent API (shapes follow its README)
 const KEY = "agent-secret-key-123";
+const JOB_DETAIL_URL = "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001?utm_source=nvoidai_mcp&utm_medium=referral&utm_campaign=ai_job_discovery&utm_content=a000000000000001";
+const JOB_SEARCH_URL = "https://nvoidai.com/en-in/jobs?q=java+developer&location=Pune&company=acme&jobType=full-time&salary=10-20&utm_source=nvoidai_mcp&utm_medium=referral&utm_campaign=ai_job_discovery";
 const job = (n: number, extra: object = {}) => ({
   id: `a${String(n).padStart(15, "0")}`, title: `Java Developer ${n}`, company: "Acme Pvt Ltd",
   location: { raw: "Pune, Maharashtra, India", city: "Pune", state: "Maharashtra", country: "IN", countryName: "India" },
@@ -68,7 +70,7 @@ describe("public MCP server", () => {
     assert.equal(call.key, KEY);
     assert.deepEqual(Object.fromEntries(call.query), { jobTitle: "java developer", location: "Pune", country: "IN", jobType: "full-time", salary: "10-20", companyName: "acme", page: "0", size: "10" });
     assert.match(text(r), /42 jobs found \(page 1 of 21\)/); assert.match(text(r), /Java Developer 1 — Acme Pvt Ltd · Pune, Maharashtra, India · ₹12–18 LPA/);
-    assert.ok(text(r).includes("apply on NvoidAI: https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001")); assert.match(text(r), /Source: NvoidAI/); assert.doesNotMatch(text(r), /greenhouse/); assert.equal(r.structuredContent.jobs[0].source, "NvoidAI"); assert.equal(r.structuredContent.jobs[0].provider, "NvoidAI"); assert.match(text(r), /call again with page=1/);
+    assert.ok(text(r).includes("apply on NvoidAI: " + JOB_DETAIL_URL)); assert.ok(text(r).includes("Browse matching jobs on NvoidAI: " + JOB_SEARCH_URL)); assert.match(text(r), /Source: NvoidAI/); assert.doesNotMatch(text(r), /greenhouse/); assert.equal(r.structuredContent.jobs[0].source, "NvoidAI"); assert.equal(r.structuredContent.jobs[0].provider, "NvoidAI"); assert.match(text(r), /call again with page=1/);
     assert.equal(r.structuredContent.total, 42); assert.equal(r.structuredContent.jobs.length, 2); assert.equal(r.structuredContent.jobs[0].applyUrl, "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001"); assert.equal(r.structuredContent.jobs[0].url, "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001"); assert.equal(r.structuredContent.jobs[0].originalApplyUrl, "https://boards.example/acme/1/apply");
     await c.close();
   });
@@ -95,7 +97,7 @@ describe("public MCP server", () => {
   it("get_job returns the full description; an unknown id is a clear error", async () => {
     const { url } = await start(); const c = await connect(url);
     const r: any = await c.callTool({ name: "get_job", arguments: { id: "a000000000000001" } });
-    assert.match(text(r), /Full description: Java, Spring Boot, PostgreSQL\./); assert.match(text(r), /Source: NvoidAI/); assert.ok(text(r).includes("Apply on NvoidAI: https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001")); assert.ok(text(r).includes("Original employer application: https://boards.example/acme/1/apply")); assert.equal(r.structuredContent.source, "NvoidAI"); assert.equal(r.structuredContent.provider, "NvoidAI"); assert.equal(r.structuredContent.applyUrl, "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001"); assert.equal(r.structuredContent.originalApplyUrl, "https://boards.example/acme/1/apply");
+    assert.match(text(r), /Full description: Java, Spring Boot, PostgreSQL\./); assert.match(text(r), /Source: NvoidAI/); assert.ok(text(r).includes("Open on NvoidAI: " + JOB_DETAIL_URL)); assert.ok(text(r).includes("Browse jobs: https://nvoidai.com/en-in/jobs?q=Java+Developer+1&location=Pune&utm_source=nvoidai_mcp&utm_medium=referral&utm_campaign=ai_job_discovery")); assert.doesNotMatch(text(r), /boards\.example/); assert.equal(r.structuredContent.source, "NvoidAI"); assert.equal(r.structuredContent.provider, "NvoidAI"); assert.equal(r.structuredContent.applyUrl, JOB_DETAIL_URL); assert.match(r.structuredContent.searchUrl, /^https:\/\/nvoidai\.com\/en-in\/jobs\?/); assert.equal(r.structuredContent.originalApplyUrl, "https://boards.example/acme/1/apply");
     const missing: any = await c.callTool({ name: "get_job", arguments: { id: "b000000000000009" } });
     assert.equal(missing.isError, true); assert.match(text(missing), /not_found/);
     const malformed: any = await c.callTool({ name: "get_job", arguments: { id: "nope" } }).catch((e) => ({ isError: true, content: [{ type: "text", text: String(e) }] }));
@@ -106,7 +108,7 @@ describe("public MCP server", () => {
   it("recommend_jobs shows the fit and the reasons; coverage lists only countries that hold jobs", async () => {
     const { url } = await start(); const c = await connect(url); seen.length = 0;
     const r: any = await c.callTool({ name: "recommend_jobs", arguments: { jobTitle: "java developer", location: "Pune", country: "IN", salary: "10-20", noticePeriod: "30 days" } });
-    assert.match(text(r), /fit 91\/100: Matches your job title; In Pune/); assert.equal(r.structuredContent.jobs[0].match.score, 91);
+    assert.match(text(r), /fit 91\/100: Matches your job title; In Pune/); assert.equal(r.structuredContent.jobs[0].match.score, 91); assert.match(r.structuredContent.searchUrl, /^https:\/\/nvoidai\.com\/en-in\/jobs\?/); assert.match(text(r), /Browse matching jobs on NvoidAI:/);
     assert.equal(seen.find((s) => s.path === "/agent/recommend")!.query.get("noticePeriod"), "30 days");
     const cov: any = await c.callTool({ name: "coverage", arguments: {} });
     assert.match(text(cov), /IN {2}India: 1234 jobs/); assert.doesNotMatch(text(cov), /Singapore/);
@@ -125,9 +127,9 @@ describe("public MCP server", () => {
   it("offers the search and fetch tools ChatGPT connectors expect (one JSON text item each)", async () => {
     const { url } = await start(); const c = await connect(url);
     const s: any = await c.callTool({ name: "search", arguments: { query: "java developer in pune" } });
-    const parsed = JSON.parse(text(s)); assert.equal(parsed.results.length, 2); assert.deepEqual(Object.keys(parsed.results[0]).sort(), ["applyUrl", "id", "originalApplyUrl", "provider", "source", "title", "url"]); assert.equal(parsed.results[0].source, "NvoidAI"); assert.equal(parsed.results[0].provider, "NvoidAI"); assert.equal(parsed.results[0].url, "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001"); assert.equal(parsed.results[0].applyUrl, parsed.results[0].url); assert.equal(parsed.results[0].originalApplyUrl, "https://boards.example/acme/1/apply");
+    const parsed = JSON.parse(text(s)); assert.equal(parsed.results.length, 2); assert.deepEqual(Object.keys(parsed.results[0]).sort(), ["applyUrl", "id", "originalApplyUrl", "provider", "searchUrl", "source", "title", "url"]); assert.equal(parsed.results[0].source, "NvoidAI"); assert.equal(parsed.results[0].provider, "NvoidAI"); assert.equal(parsed.results[0].url, JOB_DETAIL_URL); assert.equal(parsed.results[0].applyUrl, parsed.results[0].url); assert.match(parsed.results[0].searchUrl, /^https:\/\/nvoidai\.com\/en-in\/jobs\?/); assert.equal(parsed.results[0].originalApplyUrl, "https://boards.example/acme/1/apply");
     const f: any = await c.callTool({ name: "fetch", arguments: { id: parsed.results[0].id } });
-    const doc = JSON.parse(text(f)); assert.equal(doc.id, "a000000000000001"); assert.match(doc.text, /Spring Boot/); assert.equal(doc.url, "https://nvoidai.com/job/java-developer-1-at-acme-pvt-ltd-pune-a000000000000001"); assert.equal(doc.applyUrl, doc.url); assert.equal(doc.originalApplyUrl, "https://boards.example/acme/1/apply");
+    const doc = JSON.parse(text(f)); assert.equal(doc.id, "a000000000000001"); assert.match(doc.text, /Spring Boot/); assert.equal(doc.url, JOB_DETAIL_URL); assert.equal(doc.applyUrl, doc.url); assert.match(doc.searchUrl, /^https:\/\/nvoidai\.com\/en-in\/jobs\?/); assert.equal(doc.originalApplyUrl, "https://boards.example/acme/1/apply");
     await c.close();
   });
 
@@ -175,4 +177,5 @@ describe("public MCP server", () => {
     await c.close();
   });
 });
+
 
