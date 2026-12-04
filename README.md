@@ -20,7 +20,7 @@ Claude and ChatGPT need a publicly reachable HTTPS endpoint. The Nvoid agent API
 
 ## Tools
 
-All six tools are read-only. This server can search and retrieve job information; it cannot apply for jobs or modify NvoidAI data.
+All six tools are read-only. This server can search and retrieve job information; it cannot apply for jobs or modify NvoidAI data. The MCP server identity, job provider and source label are all **NvoidAI**; underlying job-feed and ATS names are not presented as the provider.
 
 | Tool | What it does |
 |---|---|
