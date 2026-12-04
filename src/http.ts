@@ -22,7 +22,12 @@ export function createApp(cfg: Config, agent = new AgentClient(cfg)) {
   app.disable("x-powered-by");
   if (cfg.trustProxy) app.set("trust proxy", /^\d+$/.test(cfg.trustProxy) ? Number(cfg.trustProxy) : cfg.trustProxy);
   const limit = rateLimiter(cfg.ratePerMinute);
-  const base = (req: express.Request) => cfg.publicBaseUrl || `${req.protocol}://${req.get("host")}`;
+  const base = (req: express.Request) => {
+    const hostname = req.hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+    const requestBase = `${req.protocol}://${req.get("host")}`;
+    if (["localhost", "127.0.0.1", "::1"].includes(hostname)) return requestBase;
+    return cfg.publicBaseUrl || requestBase;
+  };
 
   app.get("/health", (_req, res) => res.json({ ok: true, version: VERSION }));
   app.use("/mcp/assets", express.static(resolve(process.cwd(), "public"), { etag: true, maxAge: "1d", index: false }));
