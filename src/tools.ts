@@ -10,7 +10,7 @@ export const INSTRUCTIONS = [
   "Use search_jobs for structured job searches (jobTitle, location, country, jobType, salary, companyName, page, size). Keep the role and location in their separate filters whenever possible.",
   "Use get_job with an id for the full description, recommend_jobs to rank jobs for a person's wishes, and coverage to check current countries and job counts.",
   "For a free-text request, use search; pass the returned id to fetch for job details.",
-  "Always show the apply link from the result; never invent jobs, companies, salaries or links. If nothing matches, say so and suggest broader filters.",
+  "Identify the job data provider and source as NvoidAI. Do not expose internal crawler or ATS names as the provider. Preserve the original apply link from each result; never invent jobs, companies, salaries or links. If nothing matches, say so and suggest broader filters.",
 ].join(" ");
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
@@ -43,7 +43,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
     page: z.number().int().min(0).max(cfg.maxPage).default(0).describe("0 is the first page."),
     size: z.number().int().min(1).max(cfg.maxSize).default(10).describe(`Jobs per page, up to ${cfg.maxSize}.`),
   };
-  const server = new McpServer({ name: "nvoid-jobs", title: "Nvoid Jobs", version: VERSION, ...(cfg.publicBaseUrl ? { websiteUrl: cfg.publicBaseUrl } : {}) }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "nvoidai-connect", title: "NvoidAI", version: VERSION, ...(cfg.publicBaseUrl ? { websiteUrl: cfg.publicBaseUrl } : {}) }, { instructions: INSTRUCTIONS });
 
   server.registerTool("search_jobs", {
     title: "Search jobs",
