@@ -190,7 +190,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   }, async ({ id }) => {
     try {
       const j = await agent.job(id);
-      return json({ id, title: j.title, text: (j.description ?? j.summary ?? "").slice(0, 8000), url: link(j), applyUrl: link(j), originalApplyUrl: originalApplyLink(j), searchUrl: searchPageLink({ jobTitle: j.title, location: j.location.city ?? undefined }, j.location.country), metadata: compact(j) });
+      return json({ id, title: j.title, text: (j.description ?? j.summary ?? "").slice(0, 8000), url: link(j), applyUrl: link(j), searchUrl: searchPageLink({ jobTitle: j.title, location: j.location.city ?? undefined }, j.location.country), metadata: compact(j) });
     } catch (e) { return explain(e); }
   });
   return server;
