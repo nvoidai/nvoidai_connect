@@ -95,7 +95,7 @@ describe("public MCP server", () => {
   it("get_job returns the full description; an unknown id is a clear error", async () => {
     const { url } = await start(); const c = await connect(url);
     const r: any = await c.callTool({ name: "get_job", arguments: { id: "a000000000000001" } });
-    assert.match(text(r), /Full description: Java, Spring Boot, PostgreSQL\./); assert.match(text(r), /Apply: https:\/\/boards\.example\/acme\/1\/apply/);
+    assert.match(text(r), /Full description: Java, Spring Boot, PostgreSQL\./); assert.match(text(r), /Source: NvoidAI/); assert.match(text(r), /Apply: https:\/\/boards\.example\/acme\/1\/apply/); assert.equal(r.structuredContent.source, "NvoidAI"); assert.equal(r.structuredContent.provider, "NvoidAI");
     const missing: any = await c.callTool({ name: "get_job", arguments: { id: "b000000000000009" } });
     assert.equal(missing.isError, true); assert.match(text(missing), /not_found/);
     const malformed: any = await c.callTool({ name: "get_job", arguments: { id: "nope" } }).catch((e) => ({ isError: true, content: [{ type: "text", text: String(e) }] }));
