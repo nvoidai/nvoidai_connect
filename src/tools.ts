@@ -1,0 +1,128 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { AgentError, type AgentClient, type Job } from "./agent.js";
+import type { Config } from "./config.js";
+
+export const VERSION = "1.0.0";
+export const TOOLS = ["search_jobs", "get_job", "recommend_jobs", "coverage", "search", "fetch"] as const;
+export const INSTRUCTIONS = [
+  "Nvoid Jobs: live, de-duplicated public job postings from company career pages and open job feeds in 10 countries, with India covered state by state.",
+  "Use search_jobs to find jobs (filters: jobTitle, location, country, jobType, salary, companyName, page, size).",
+  "Use get_job with an id for the full description, recommend_jobs to rank jobs for a person's wishes, coverage to see countries and counts.",
+  "Always show the apply link from the result; never invent jobs, companies or links. If nothing matches, say so and suggest broader filters.",
+].join(" ");
+
+const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
+const ok = (text: string, structured?: Record<string, unknown>) => ({ content: [{ type: "text" as const, text }], ...(structured ? { structuredContent: structured } : {}) });
+const fail = (text: string) => ({ content: [{ type: "text" as const, text }], isError: true });
+/** A wrong filter value is explained to the model so it can fix the call; anything else is logged here and kept generic. */
+const explain = (e: unknown) => {
+  if (e instanceof AgentError && e.userFacing) return fail(`${e.code}: ${e.message}`);
+  console.error("tool failed:", e instanceof AgentError ? `${e.status} ${e.code} ${e.message}` : e);
+  return fail(e instanceof AgentError && e.status === 429 ? "The job index is busy right now. Please try again in a minute." : "The job search is temporarily unavailable. Please try again in a moment.");
+};
+const ago = (iso: string | null) => { if (!iso) return ""; const d = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000); return d <= 0 ? "today" : d === 1 ? "1 day ago" : `${d} days ago`; };
+const where = (j: Job) => [j.location.city, j.location.state, j.location.countryName].filter(Boolean).join(", ") || j.location.raw || "Location not stated";
+const link = (j: Job) => j.applyUrl || j.url;
+function line(j: Job, n: number, extra = ""): string {
+  const bits = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.postedAt ? `posted ${ago(j.postedAt)}` : ""].filter(Boolean).join(" · ");
+  return `${n}. ${j.title}${bits ? ` — ${bits}` : ""}${extra}\n   id: ${j.id} · apply: ${link(j)}`;
+}
+const compact = (j: Job) => ({ id: j.id, title: j.title, company: j.company, location: where(j), city: j.location.city, state: j.location.state, country: j.location.country, jobType: j.jobType, workMode: j.workMode, level: j.level, salary: j.salary?.label ?? null, skills: j.skills.slice(0, 8), summary: j.summary, postedAt: j.postedAt, applyUrl: link(j) });
+
+/** All tools are read-only: this connector can look jobs up, it can never apply, write or change anything. */
+export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "maxSize" | "publicBaseUrl">): McpServer {
+  const filters = {
+    jobTitle: z.string().max(120).optional().describe('Role to look for, e.g. "java developer" or "react native developer". A place inside it ("data analyst in pune") is understood.'),
+    location: z.string().max(120).optional().describe('A city, a state/province ("Karnataka", "Texas"), a country, or "Remote".'),
+    country: z.string().max(40).optional().describe("Country code or name: IN, US, GB, CA, AU, DE, SG, AE, SA, PK. The coverage tool lists what is available."),
+    jobType: z.string().max(30).optional().describe("full-time, part-time, contract, internship, freelance, temporary, or remote, hybrid, onsite."),
+    salary: z.string().max(40).optional().describe('ANNUAL pay in the currency of the country: "100000-150000", "120k+", "-150000". For India, lakh per year: "10-20" means 10 to 20 LPA.'),
+  };
+  const paging = {
+    page: z.number().int().min(0).max(cfg.maxPage).default(0).describe("0 is the first page."),
+    size: z.number().int().min(1).max(cfg.maxSize).default(10).describe(`Jobs per page, up to ${cfg.maxSize}.`),
+  };
+  const server = new McpServer({ name: "nvoid-jobs", title: "Nvoid Jobs", version: VERSION, ...(cfg.publicBaseUrl ? { websiteUrl: cfg.publicBaseUrl } : {}) }, { instructions: INSTRUCTIONS });
+
+  server.registerTool("search_jobs", {
+    title: "Search jobs",
+    description: "Search live job postings by title, location, country, job type, salary and company. Returns a page of jobs with apply links, newest first.",
+    inputSchema: { ...filters, companyName: z.string().max(80).optional().describe('Employer name; a prefix matches every company starting with it ("tata").'), ...paging },
+    annotations: READ_ONLY,
+  }, async (a) => {
+    try {
+      const r = await agent.search({ ...a, page: a.page ?? 0, size: a.size ?? 10 });
+      const head = r.total ? `${r.total} jobs found${r.totalPages > 1 ? ` (page ${r.page + 1} of ${r.totalPages})` : ""}:` : "No jobs found for these filters. Try a broader title, a nearby city or a state, or remove the salary filter.";
+      const notes = r.meta?.notes?.length ? `\nNote: ${r.meta.notes.join(" ")}` : "";
+      return ok(`${head}\n\n${r.jobs.map((j, i) => line(j, r.page * r.size + i + 1)).join("\n")}${notes}${r.hasNext ? `\n\nMore results: call again with page=${r.page + 1}.` : ""}`,
+        { page: r.page, size: r.size, total: r.total, totalPages: r.totalPages, hasNext: r.hasNext, jobs: r.jobs.map(compact) });
+    } catch (e) { return explain(e); }
+  });
+
+  server.registerTool("get_job", {
+    title: "Get a job",
+    description: "The full description and details of one job, by the id returned from search_jobs or recommend_jobs.",
+    inputSchema: { id: z.string().regex(/^[a-f0-9]{16}$/, "a job id is 16 lowercase hex characters").describe("Job id from a search result.") },
+    annotations: READ_ONLY,
+  }, async ({ id }) => {
+    try {
+      const j = await agent.job(id), text = (j.description ?? j.summary ?? "").slice(0, 6000);
+      const facts = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.level, j.experience ? `${j.experience.min}-${j.experience.max} years` : ""].filter(Boolean).join(" · ");
+      return ok(`${j.title}\n${facts}\nApply: ${link(j)}\nSource: ${j.source.name}\n\n${text}`, { ...compact(j), description: text, source: j.source.name, noticePeriodDays: j.noticePeriodDays });
+    } catch (e) { return explain(e); }
+  });
+
+  server.registerTool("recommend_jobs", {
+    title: "Recommend jobs for a person",
+    description: "Rank jobs by how well they fit what a person wants (title, place, salary, job type, notice period), best fit first, with the reasons. Jobs paying below the minimum or refusing the notice period are left out. Needs at least a title, a location or a country.",
+    inputSchema: { ...filters, noticePeriod: z.string().max(30).optional().describe('Candidate notice period: "30 days", "2 months" or "immediate".'), ...paging },
+    annotations: READ_ONLY,
+  }, async (a) => {
+    try {
+      const r = await agent.recommend({ ...a, page: a.page ?? 0, size: a.size ?? 10 });
+      const head = r.total ? `${r.total} jobs fit, best first${r.totalPages > 1 ? ` (page ${r.page + 1} of ${r.totalPages})` : ""}:` : "No jobs fit these wishes. Try a broader title or location.";
+      const notes = r.meta?.notes?.length ? `\nNote: ${r.meta.notes.join(" ")}` : "";
+      return ok(`${head}\n\n${r.jobs.map((j, i) => line(j, r.page * r.size + i + 1, ` [fit ${j.match.score}/100: ${j.match.reasons.slice(0, 4).join("; ")}]`)).join("\n")}${notes}${r.hasNext ? `\n\nMore results: call again with page=${r.page + 1}.` : ""}`,
+        { page: r.page, size: r.size, total: r.total, jobs: r.jobs.map((j) => ({ ...compact(j), match: j.match })) });
+    } catch (e) { return explain(e); }
+  });
+
+  server.registerTool("coverage", {
+    title: "Coverage",
+    description: "Which countries are covered, how many jobs each holds, and what values the search filters accept.",
+    inputSchema: {},
+    annotations: READ_ONLY,
+  }, async () => {
+    try {
+      const countries = ((await agent.stats()).countries ?? []).filter((c) => c.jobs > 0).map((c) => ({ code: c.code, name: c.name, jobs: c.jobs }));
+      return ok(`Countries with jobs:\n${countries.map((c) => `${c.code}  ${c.name}: ${c.jobs} jobs`).join("\n")}\n\nFilters: jobTitle, location (city / state / country / Remote), country (code), jobType (full-time part-time contract internship freelance temporary remote hybrid onsite), salary (annual; India also lakh "10-20"), companyName, page, size.`, { countries });
+    } catch (e) { return explain(e); }
+  });
+
+  // ChatGPT connectors and deep research look for two tools named "search" and "fetch"; their result is one JSON text item (OpenAI's MCP spec)
+  const json = (o: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(o) }] });
+  server.registerTool("search", {
+    title: "Search jobs (free text)",
+    description: 'Search jobs with one free-text query such as "java developer in pune" or "remote react jobs". Returns ids to use with fetch.',
+    inputSchema: { query: z.string().min(2).max(200).describe("What to search for.") },
+    annotations: READ_ONLY,
+  }, async ({ query }) => {
+    try {
+      const r = await agent.search({ jobTitle: query, page: 0, size: cfg.maxSize });
+      return json({ results: r.jobs.map((j) => ({ id: j.id, title: `${j.title}${j.company ? ` — ${j.company}` : ""} (${where(j)})`, url: link(j) })) });
+    } catch (e) { return explain(e); }
+  });
+  server.registerTool("fetch", {
+    title: "Fetch a job",
+    description: "The full text of one job by the id returned from search.",
+    inputSchema: { id: z.string().regex(/^[a-f0-9]{16}$/, "a job id is 16 lowercase hex characters").describe("Job id from search.") },
+    annotations: READ_ONLY,
+  }, async ({ id }) => {
+    try {
+      const j = await agent.job(id);
+      return json({ id, title: j.title, text: (j.description ?? j.summary ?? "").slice(0, 8000), url: link(j), metadata: compact(j) });
+    } catch (e) { return explain(e); }
+  });
+  return server;
+}

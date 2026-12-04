@@ -1,0 +1,13 @@
+# docker compose up -d --build      (put AGENT_API_KEY and the other settings in a .env file next to this one; see .env.example)
+services:
+  connect:
+    build: .
+    environment:
+      AGENT_BASE_URL: "${AGENT_BASE_URL:-https://agent.nvoidai.com}"
+      AGENT_API_KEY: "${AGENT_API_KEY}"
+      PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-}"
+      MCP_KEYS: "${MCP_KEYS:-}"
+      RATE_PER_MINUTE: "${RATE_PER_MINUTE:-60}"
+      TRUST_PROXY: "1"
+    ports: ["3200:3200"]
+    restart: unless-stopped
