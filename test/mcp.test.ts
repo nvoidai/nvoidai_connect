@@ -148,6 +148,7 @@ describe("public MCP server", () => {
     const { url } = await start({ MCP_KEYS: "private-1", PUBLIC_BASE_URL: "https://connect.example.com/" });
     const page = await (await fetch(`${url}/mcp`, { headers: { accept: "text/html" } })).text();
     assert.match(page, /http:\/\/127\.0\.0\.1:/); assert.match(page, /NvoidAI Connect — Find jobs with any AI/); assert.match(page, /Copy URL/); assert.doesNotMatch(page, new RegExp(KEY));
+    const slashPage = await fetch(`${url}/mcp/`, { headers: { accept: "text/html" }, redirect: "manual" }); assert.equal(slashPage.status, 200); assert.match(await slashPage.text(), /NvoidAI Connect — Find jobs with any AI/);
     assert.equal((await fetch(`${url}/health`)).status, 200);
     const logo = await fetch(`${url}/mcp/assets/logo.svg`); assert.equal(logo.status, 200); assert.match(await logo.text(), /<svg/);
     const manifest = await fetch(`${url}/mcp/assets/site.webmanifest`); assert.equal(manifest.status, 200); assert.match(await manifest.text(), /NvoidAI Connect/);
