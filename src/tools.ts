@@ -79,7 +79,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
     try {
       const j = await agent.job(id), description = (j.description ?? j.summary ?? "").slice(0, 6000);
       const facts = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.level, j.experience ? `${j.experience.min}-${j.experience.max} years` : ""].filter(Boolean).join(" · ");
-      return ok(`${j.title}\n${facts}\nApply: ${link(j)}\nSource: ${PLATFORM_SOURCE}\n\n${description}`, { ...compact(j), description, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, noticePeriodDays: j.noticePeriodDays });
+      return ok(`${j.title}\n${facts}\nApply on NvoidAI: ${link(j)}\nOriginal employer application: ${originalApplyLink(j)}\nSource: ${PLATFORM_SOURCE}\n\n${description}`, { ...compact(j), description, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, noticePeriodDays: j.noticePeriodDays });
     } catch (e) { return explain(e); }
   });
 
@@ -138,4 +138,5 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   });
   return server;
 }
+
 
