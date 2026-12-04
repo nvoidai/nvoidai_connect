@@ -41,7 +41,7 @@ export function createApp(cfg: Config, agent = new AgentClient(cfg)) {
     if (req.method === "OPTIONS") return void res.status(204).end();
     next();
   });
-  app.get("/mcp/info", (req, res) => res.json({ name: "nvoid-jobs", version: VERSION, mcp: `${base(req)}/mcp`, transport: "streamable-http", authentication: cfg.mcpKeys.length ? "Authorization: Bearer <key>" : "none", tools: TOOLS, instructions: INSTRUCTIONS }));
+  app.get("/mcp/info", (req, res) => res.json({ name: "nvoidai-connect", title: "NvoidAI", version: VERSION, mcp: `${base(req)}/mcp`, transport: "streamable-http", authentication: cfg.mcpKeys.length ? "Authorization: Bearer <key>" : "none", tools: TOOLS, instructions: INSTRUCTIONS }));
 
   app.use("/mcp", (req, res, next) => {
     if (req.method === "GET" && !/text\/event-stream/.test(req.header("accept") ?? "")) return next(); // the landing page needs no key
@@ -55,13 +55,14 @@ export function createApp(cfg: Config, agent = new AgentClient(cfg)) {
     next();
   });
   app.post("/mcp", express.json({ limit: "256kb" }), async (req, res) => {
-    const server = buildServer(agent, cfg);
+    const server = buildServer(agent, { ...cfg, publicBaseUrl: base(req) });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true }); // stateless: nothing to remember between calls
     res.on("close", () => { void transport.close(); void server.close(); });
     try { await server.connect(transport); await transport.handleRequest(req, res, req.body); }
     catch (e) { console.error("mcp request failed:", e); if (!res.headersSent) rpcError(res, 500, -32603, "internal error"); }
   });
   // a person who opens the URL in a browser gets the instructions; an MCP client that asks for a stream is told there is none
+  app.get("/mcp/", (_req, res) => res.redirect(308, "/mcp"));
   app.get("/mcp", (req, res) => {
     if (/text\/event-stream/.test(req.header("accept") ?? "")) return void rpcError(res, 405, -32000, "Method not allowed: this server answers POST /mcp");
     res.type("html").send(landing(`${base(req)}/mcp`));
@@ -76,7 +77,6 @@ function landing(url: string): string {
   const u = esc(url);
   const logo = "/mcp/assets/logo.svg";
   const favicon = "/mcp/assets/logo.svg";
-  const toolItems = TOOLS.map((tool) => "<li><code>" + esc(tool) + "</code></li>").join("");
   return `<!doctype html>
 <html lang="en">
 <head>
