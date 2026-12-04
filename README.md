@@ -35,7 +35,7 @@ Use `coverage` to check current countries instead of assuming a market is availa
 
 Example request: “Find Java developer jobs in Pune paying 10–20 LPA and show me the original apply links.”
 
-Every result includes its source and an application URL when the source provides one. Listings can close or change at their original source, so candidates should verify availability before applying.
+Every result uses its canonical NvoidAI job page (`https://nvoidai.com/job/...`) as its primary `url` and `applyUrl`, so users open the job on NvoidAI first. The original employer application destination is preserved separately as `originalApplyUrl`. Listings can close or change at their original source, so candidates should verify availability before applying.
 
 ## How job search works
 
