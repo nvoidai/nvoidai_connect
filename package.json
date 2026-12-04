@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "One connection. Every AI. A public MCP server that lets Claude, ChatGPT and any MCP client search Nvoid's live job index.",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20.12.0"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
