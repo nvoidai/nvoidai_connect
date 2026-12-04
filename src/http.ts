@@ -75,7 +75,7 @@ export function createApp(cfg: Config, agent = new AgentClient(cfg)) {
 function landing(url: string): string {
   const u = esc(url);
   const logo = "/mcp/assets/logo.svg";
-  const favicon = "/mcp/assets/logo.svg";
+  const favicon = "/mcp/assets/favicon.ico?v=2";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -87,7 +87,9 @@ function landing(url: string): string {
   <meta property="og:site_name" content="NvoidAI">
   <meta property="og:title" content="NvoidAI Connect — Find jobs with any AI">
   <meta property="og:description" content="One secure, read-only MCP connection for searching NvoidAI jobs from your AI assistant.">
-  <link rel="icon" type="image/svg+xml" href="${favicon}">
+  <link rel="icon" href="${favicon}" sizes="any">
+  <link rel="icon" type="image/png" sizes="96x96" href="/mcp/assets/favicon-96x96.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="/mcp/assets/apple-touch-icon.png?v=2">
   <link rel="manifest" href="/mcp/assets/site.webmanifest">
   <title>NvoidAI Connect — Find jobs with any AI</title>
   <style>
