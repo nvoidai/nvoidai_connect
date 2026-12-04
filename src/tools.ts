@@ -25,7 +25,6 @@ const ago = (iso: string | null) => { if (!iso) return ""; const d = Math.floor(
 const where = (j: Job) => [j.location.city, j.location.state, j.location.countryName].filter(Boolean).join(", ") || j.location.raw || "Location not stated";
 const PLATFORM_SOURCE = "NvoidAI";
 const NVOIDAI_BASE_URL = "https://nvoidai.com";
-const PLATFORM_SOURCE = "NvoidAI";
 const UTM_SOURCE = "nvoidai_mcp";
 const UTM_MEDIUM = "referral";
 const UTM_CAMPAIGN = "ai_job_discovery";
