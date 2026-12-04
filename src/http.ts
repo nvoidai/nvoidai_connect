@@ -76,7 +76,7 @@ function landing(url: string): string {
   const u = esc(url);
   const logo = "/mcp/assets/logo.svg";
   const favicon = "/mcp/assets/favicon.ico?v=3";
-  return \`<!doctype html>
+  return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -88,7 +88,7 @@ function landing(url: string): string {
   <meta property="og:title" content="NvoidAI Connect — Job discovery in your AI assistant">
   <meta property="og:description" content="One read-only MCP connection to search NvoidAI jobs from the AI assistant you already use.">
   <link rel="canonical" href="https://nvoidai.com/mcp">
-  <link rel="icon" href="\${favicon}" sizes="any">
+  <link rel="icon" href="${favicon}" sizes="any">
   <link rel="icon" type="image/png" sizes="96x96" href="/mcp/assets/favicon-96x96.png?v=3">
   <link rel="apple-touch-icon" sizes="180x180" href="/mcp/assets/apple-touch-icon.png?v=3">
   <link rel="manifest" href="/mcp/assets/site.webmanifest">
@@ -225,7 +225,7 @@ function landing(url: string): string {
 <body>
   <header class="shell topbar">
     <a class="brand" href="https://nvoidai.com/" aria-label="NvoidAI home">
-      <img src="\${logo}" alt="">
+      <img src="${logo}" alt="">
       <span class="wordmark">Nvoid<span class="wordmark-ai">AI</span></span>
       <span class="brand-divider" aria-hidden="true"></span>
       <span class="brand-product">CONNECT</span>
@@ -245,7 +245,7 @@ function landing(url: string): string {
         <p class="lead">Bring NvoidAI job search into the AI assistant you already use. Search roles and locations, compare relevant opportunities, and open every result on NvoidAI through one simple connection.</p>
         <div class="endpoint-label"><span>Remote MCP endpoint</span><span>Streamable HTTP</span></div>
         <div class="endpoint">
-          <span class="endpoint-value" id="endpoint">\${u}</span>
+          <span class="endpoint-value" id="endpoint">${u}</span>
           <button class="copy" id="copy-url" type="button">Copy MCP URL</button>
         </div>
         <p class="endpoint-note" id="copy-status" aria-live="polite">
@@ -356,10 +356,10 @@ function landing(url: string): string {
   </main>
   <footer>
     <div class="shell footer-inner">
-      <a class="footer-brand" href="https://nvoidai.com/"><img src="\${logo}" alt=""><span>NvoidAI Connect</span></a>
+      <a class="footer-brand" href="https://nvoidai.com/"><img src="${logo}" alt=""><span>NvoidAI Connect</span></a>
       <span>One connection for AI-powered job discovery.</span>
       <nav class="footer-links" aria-label="Footer navigation"><a href="https://nvoidai.com/">NvoidAI home</a><a href="https://nvoidai.com/en-in/jobs">Browse jobs</a><a href="https://nvoidai.com/mcp/info">MCP information</a></nav>
-      <span>© \${new Date().getFullYear()} NvoidAI</span>
+      <span>© ${new Date().getFullYear()} NvoidAI</span>
     </div>
   </footer>
   <script>
@@ -388,5 +388,5 @@ function landing(url: string): string {
     })();
   </script>
 </body>
-</html>\`;
+</html>`;
 }
