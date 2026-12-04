@@ -1,18 +1,29 @@
-# Nvoid Connect
+# NvoidAI Connect
 
-**One connection. Every AI. Unlimited possibilities.**
+**Job discovery from the AI assistant you already use.**
 
-A public, read-only [Model Context Protocol](https://modelcontextprotocol.io) server for searching NvoidAI's live job index. People can connect Claude, ChatGPT, Cursor and other MCP clients without a NvoidAI account or a client-side API key.
+NvoidAI Connect is a read-only [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server. It lets compatible AI assistants search the NvoidAI job index, retrieve job details and return tracked links to NvoidAI job pages. The assistant remains the conversation interface; NvoidAI is the destination for job details.
 
-Public MCP URL: **https://nvoidai.com/mcp**
+**Remote MCP endpoint:** `https://nvoidai.com/mcp`  
+**Transport:** Streamable HTTP  
+**Server identity:** `nvoidai-connect` (`NvoidAI`)
+
+## How it works
+
+1. You ask your AI assistant to find jobs using a role, location, country, salary range or other preferences.
+2. The assistant calls the matching NvoidAI Connect tool using MCP.
+3. NvoidAI Connect sends a server-to-server request to the NvoidAI job service and returns structured results.
+4. Each result links to its NvoidAI job detail page. Candidates review the details on NvoidAI and continue using the employer application action available there.
+
+MCP is an open protocol for connecting AI applications to external tools. This server uses Streamable HTTP, so the client must support remote MCP connections over that transport.
 
 ## Connect
 
 | Client | How |
 |---|---|
-| **Claude** (web, desktop, mobile) | Settings → Connectors → Add custom connector → paste the MCP URL |
-| **ChatGPT** | Settings → Connectors → Advanced → Developer mode → add a connector with the MCP URL |
-| **Cursor, VS Code and other clients** | Add an MCP server using *Streamable HTTP* and the MCP URL |
+| **Claude** | Add a remote MCP connector/server in the supported connector settings and paste the endpoint. |
+| **ChatGPT** | Add a remote MCP app/connector using the workspace settings and capabilities available to your account. |
+| **Cursor, VS Code and other clients** | Add an MCP server with the *Streamable HTTP* transport and the endpoint. |
 | **Clients that only speak stdio** | `npx mcp-remote https://nvoidai.com/mcp` |
 | **Run it locally** | Use `npm run stdio` with `AGENT_API_KEY` set in the local environment |
 
@@ -33,9 +44,19 @@ All six tools are read-only. This server can search and retrieve job information
 
 Use `coverage` to check current countries instead of assuming a market is available. Use separate role and location filters in `search_jobs` whenever possible. Salary filters are annual pay in the country's currency; for India, `10-20` means 10 to 20 lakh per year.
 
-Example request: “Find Java developer jobs in Pune paying 10–20 LPA and show me the original apply links.”
+Example request: “Find Java developer jobs in Pune paying 10–20 LPA. Show salary, experience, skills and the NvoidAI job-page links.”
 
 Every job result sends users to NvoidAI first. The primary `url` and `applyUrl` open the canonical job detail page (`https://nvoidai.com/job/...`) with `utm_source=nvoidai_mcp`, `utm_medium=referral`, `utm_campaign=ai_job_discovery` and a job-specific `utm_content`. Each search also returns a country-specific `searchUrl` such as `https://nvoidai.com/en-in/jobs` or `https://nvoidai.com/en-us/jobs`, preserving the actual site filters (`q`, `location`, `company`, `jobType`, `salary`) and adding the same campaign attribution. The MCP payload does not expose direct employer URLs as result links. Users open the NvoidAI job page first, where the employer application action is available. Listings can close or change at their original source, so candidates should verify availability before applying.
+
+## Security and operating boundaries
+
+- All six exposed tools are read-only: they search and retrieve job information; they do not apply for jobs or modify candidate, employer or job records.
+- The `AGENT_API_KEY` is used only by the MCP server when it calls the upstream agent API. It is not returned to the AI client or included in the landing page.
+- `MCP_KEYS` can optionally require a bearer key for incoming MCP requests. When enabled, provide the MCP access key to the client using its supported authorization settings.
+- The public deployment should be served over HTTPS. Keep `.env` private and never place server credentials in frontend code, a public example file or an AI-client prompt.
+- A job result link opens NvoidAI first. The MCP response does not give the assistant a direct external ATS/application URL; candidates continue from the NvoidAI job detail page.
+
+The landing page at `/mcp` explains the connection, setup steps, available tools, request flow and security boundaries. `/mcp/info` returns machine-readable server information; `/health` is intended for service health checks.
 
 ## How job search works
 
