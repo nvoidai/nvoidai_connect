@@ -10,7 +10,7 @@ export const INSTRUCTIONS = [
   "Use search_jobs for structured job searches (jobTitle, location, country, jobType, salary, companyName, page, size). Keep the role and location in their separate filters whenever possible.",
   "Use get_job with an id for the full description, recommend_jobs to rank jobs for a person's wishes, and coverage to check current countries and job counts.",
   "For a free-text request, use search; pass the returned id to fetch for job details.",
-  "Identify the job data provider and source as NvoidAI. Do not expose internal crawler or ATS names as the provider. Always make each job link open its NvoidAI detail page with UTM tracking. Include a country-specific NvoidAI jobs search-page link for browsing more results. Preserve the original employer destination as metadata only; do not use it as the primary result link; never invent jobs, companies, salaries or links. If nothing matches, say so and suggest broader filters.",
+  "Identify the job data provider and source as NvoidAI. Do not expose internal crawler or ATS names as the provider. Always make each job link open its NvoidAI detail page with UTM tracking. Include a country-specific NvoidAI jobs search-page link for browsing more results. Keep all user-facing links on NvoidAI; the employer application action is available from the NvoidAI job detail page; never invent jobs, companies, salaries or links. If nothing matches, say so and suggest broader filters.",
 ].join(" ");
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
