@@ -23,13 +23,23 @@ const explain = (e: unknown) => {
 };
 const ago = (iso: string | null) => { if (!iso) return ""; const d = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000); return d <= 0 ? "today" : d === 1 ? "1 day ago" : `${d} days ago`; };
 const where = (j: Job) => [j.location.city, j.location.state, j.location.countryName].filter(Boolean).join(", ") || j.location.raw || "Location not stated";
-const link = (j: Job) => j.applyUrl || j.url;
 const PLATFORM_SOURCE = "NvoidAI";
+const NVOIDAI_BASE_URL = "https://nvoidai.com";
+const originalApplyLink = (j: Job) => j.applyUrl || j.url;
+const slugifyJobPart = (value: string) =>
+  value.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
+    .replace(/&/g, " and ").replace(/\\./g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const link = (j: Job) => {
+  const label = slugifyJobPart([j.title, j.company && `at ${j.company}`, j.location.city]
+    .filter(Boolean).join(" ")).slice(0, 90).replace(/-+$/, "");
+  return `${NVOIDAI_BASE_URL}/job/${label ? `${label}-` : ""}${j.id.toLowerCase()}`;
+};
 function line(j: Job, n: number, extra = ""): string {
   const bits = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.postedAt ? `posted ${ago(j.postedAt)}` : "", `Source: ${PLATFORM_SOURCE}`].filter(Boolean).join(" · ");
   return `${n}. ${j.title}${bits ? ` — ${bits}` : ""}${extra}\n   id: ${j.id} · apply: ${link(j)}`;
 }
-const compact = (j: Job) => ({ id: j.id, title: j.title, company: j.company, location: where(j), city: j.location.city, state: j.location.state, country: j.location.country, jobType: j.jobType, workMode: j.workMode, level: j.level, salary: j.salary?.label ?? null, skills: j.skills.slice(0, 8), summary: j.summary, postedAt: j.postedAt, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, applyUrl: link(j) });
+const compact = (j: Job) => ({ id: j.id, title: j.title, company: j.company, location: where(j), city: j.location.city, state: j.location.state, country: j.location.country, jobType: j.jobType, workMode: j.workMode, level: j.level, salary: j.salary?.label ?? null, skills: j.skills.slice(0, 8), summary: j.summary, postedAt: j.postedAt, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, url: link(j), applyUrl: link(j), originalApplyUrl: originalApplyLink(j) });
 
 export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "maxSize" | "publicBaseUrl">): McpServer {
   const filters = {
@@ -112,7 +122,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   }, async ({ query }) => {
     try {
       const r = await agent.search({ jobTitle: query, page: 0, size: cfg.maxSize });
-      return json({ results: r.jobs.map((j) => ({ id: j.id, title: `${j.title}${j.company ? ` — ${j.company}` : ""} (${where(j)})`, url: link(j), source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE })) });
+      return json({ results: r.jobs.map((j) => ({ id: j.id, title: `${j.title}${j.company ? ` — ${j.company}` : ""} (${where(j)})`, url: link(j), applyUrl: link(j), originalApplyUrl: originalApplyLink(j), source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE })) });
     } catch (e) { return explain(e); }
   });
   server.registerTool("fetch", {
@@ -123,7 +133,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   }, async ({ id }) => {
     try {
       const j = await agent.job(id);
-      return json({ id, title: j.title, text: (j.description ?? j.summary ?? "").slice(0, 8000), url: link(j), metadata: compact(j) });
+      return json({ id, title: j.title, text: (j.description ?? j.summary ?? "").slice(0, 8000), url: link(j), applyUrl: link(j), originalApplyUrl: originalApplyLink(j), metadata: compact(j) });
     } catch (e) { return explain(e); }
   });
   return server;
