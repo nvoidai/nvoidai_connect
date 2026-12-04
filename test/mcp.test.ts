@@ -147,10 +147,10 @@ describe("public MCP server", () => {
   it("serves the landing page and /health without a key, and nothing else leaks the key", async () => {
     const { url } = await start({ MCP_KEYS: "private-1", PUBLIC_BASE_URL: "https://connect.example.com/" });
     const page = await (await fetch(`${url}/mcp`, { headers: { accept: "text/html" } })).text();
-    assert.match(page, /http:\/\/127\.0\.0\.1:/); assert.match(page, /NvoidAI Connect — Job discovery in your AI assistant/); assert.match(page, /Copy MCP URL/); assert.doesNotMatch(page, new RegExp(KEY));
-    assert.match(page, /favicon\.ico\?v=3/); assert.match(page, /favicon-96x96\.png\?v=3/); assert.match(page, /apple-touch-icon\.png\?v=3/);
-    assert.match(page, /Better job discovery/); assert.match(page, /Read-only tool set/); assert.match(page, /Every result brings the candidate to NvoidAI first/); assert.match(page, /Copy example prompt/);
-    const slashPage = await fetch(`${url}/mcp/`, { headers: { accept: "text/html" }, redirect: "manual" }); assert.equal(slashPage.status, 200); assert.match(await slashPage.text(), /NvoidAI Connect — Job discovery in your AI assistant/);
+    assert.match(page, /http:\/\/127\.0\.0\.1:/); assert.match(page, /NvoidAI Connect — Job discovery for your AI/); assert.match(page, /Copy endpoint/); assert.doesNotMatch(page, new RegExp(KEY));
+    assert.match(page, /favicon\.ico\?v=4/); assert.match(page, /favicon-96x96\.png\?v=4/); assert.match(page, /apple-touch-icon\.png\?v=4/);
+    assert.match(page, /Your AI assistant/); assert.match(page, /Six tools/); assert.match(page, /NvoidAI is the candidate destination/); assert.match(page, /Copy example prompt/); assert.match(page, /Security and boundaries/); assert.match(page, /max-width:620px/); assert.match(page, /max-width:360px/);
+    const slashPage = await fetch(`${url}/mcp/`, { headers: { accept: "text/html" }, redirect: "manual" }); assert.equal(slashPage.status, 200); assert.match(await slashPage.text(), /NvoidAI Connect — Job discovery for your AI/);
     assert.equal((await fetch(`${url}/health`)).status, 200);
     const logo = await fetch(`${url}/mcp/assets/logo.svg`); assert.equal(logo.status, 200); assert.match(await logo.text(), /<svg/);
     const manifest = await fetch(`${url}/mcp/assets/site.webmanifest`); assert.equal(manifest.status, 200); assert.match(await manifest.text(), /NvoidAI Connect/);
