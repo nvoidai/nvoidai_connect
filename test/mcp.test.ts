@@ -113,6 +113,15 @@ describe("public MCP server", () => {
     await c.close();
   });
 
+  it("requires at least one role, location or country before requesting recommendations", async () => {
+    const { url } = await start(); const c = await connect(url); seen.length = 0;
+    const r: any = await c.callTool({ name: "recommend_jobs", arguments: {} });
+    assert.equal(r.isError, true);
+    assert.match(text(r), /at least one of jobTitle, location, or country/);
+    assert.equal(seen.some((s) => s.path === "/agent/recommend"), false);
+    await c.close();
+  });
+
   it("offers the search and fetch tools ChatGPT connectors expect (one JSON text item each)", async () => {
     const { url } = await start(); const c = await connect(url);
     const s: any = await c.callTool({ name: "search", arguments: { query: "java developer in pune" } });
