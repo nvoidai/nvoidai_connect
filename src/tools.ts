@@ -10,7 +10,7 @@ export const INSTRUCTIONS = [
   "Use search_jobs for structured job searches (jobTitle, location, country, jobType, salary, companyName, page, size). Keep the role and location in their separate filters whenever possible.",
   "Use get_job with an id for the full description, recommend_jobs to rank jobs for a person's wishes, and coverage to check current countries and job counts.",
   "For a free-text request, use search; pass the returned id to fetch for job details.",
-  "Identify the job data provider and source as NvoidAI. Do not expose internal crawler or ATS names as the provider. Preserve the original apply link from each result; never invent jobs, companies, salaries or links. If nothing matches, say so and suggest broader filters.",
+  "Identify the job data provider and source as NvoidAI. Do not expose internal crawler or ATS names as the provider. Use the canonical NvoidAI job page as the primary link and preserve the original employer destination separately as originalApplyUrl; never invent jobs, companies, salaries or links. If nothing matches, say so and suggest broader filters.",
 ].join(" ");
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
@@ -27,8 +27,8 @@ const PLATFORM_SOURCE = "NvoidAI";
 const NVOIDAI_BASE_URL = "https://nvoidai.com";
 const originalApplyLink = (j: Job) => j.applyUrl || j.url;
 const slugifyJobPart = (value: string) =>
-  value.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase()
-    .replace(/&/g, " and ").replace(/\\./g, "")
+  value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/&/g, " and ").replace(/\./g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const link = (j: Job) => {
   const label = slugifyJobPart([j.title, j.company && `at ${j.company}`, j.location.city]
@@ -37,7 +37,7 @@ const link = (j: Job) => {
 };
 function line(j: Job, n: number, extra = ""): string {
   const bits = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.postedAt ? `posted ${ago(j.postedAt)}` : "", `Source: ${PLATFORM_SOURCE}`].filter(Boolean).join(" · ");
-  return `${n}. ${j.title}${bits ? ` — ${bits}` : ""}${extra}\n   id: ${j.id} · apply: ${link(j)}`;
+  return `${n}. ${j.title}${bits ? ` — ${bits}` : ""}${extra}\n   id: ${j.id} · apply on NvoidAI: ${link(j)}`;
 }
 const compact = (j: Job) => ({ id: j.id, title: j.title, company: j.company, location: where(j), city: j.location.city, state: j.location.state, country: j.location.country, jobType: j.jobType, workMode: j.workMode, level: j.level, salary: j.salary?.label ?? null, skills: j.skills.slice(0, 8), summary: j.summary, postedAt: j.postedAt, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, url: link(j), applyUrl: link(j), originalApplyUrl: originalApplyLink(j) });
 
@@ -57,7 +57,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
 
   server.registerTool("search_jobs", {
     title: "Search jobs",
-    description: "Search live job postings by title, location, country, job type, salary and company. Returns a page of jobs with apply links, newest first.",
+    description: "Search live job postings by title, location, country, job type, salary and company. Returns a page of jobs with canonical NvoidAI job-page links and original employer destinations, newest first.",
     inputSchema: { ...filters, companyName: z.string().max(80).optional().describe('Employer name; a prefix matches every company starting with it ("tata").'), ...paging },
     annotations: READ_ONLY,
   }, async (a) => {
@@ -138,3 +138,4 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   });
   return server;
 }
+
