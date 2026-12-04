@@ -23,7 +23,7 @@ export function createApp(cfg: Config, agent = new AgentClient(cfg)) {
   if (cfg.trustProxy) app.set("trust proxy", /^\d+$/.test(cfg.trustProxy) ? Number(cfg.trustProxy) : cfg.trustProxy);
   const limit = rateLimiter(cfg.ratePerMinute);
   const base = (req: express.Request) => {
-    const hostname = req.hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+    const hostname = req.hostname.toLowerCase();
     const requestBase = `${req.protocol}://${req.get("host")}`;
     if (["localhost", "127.0.0.1", "::1"].includes(hostname)) return requestBase;
     return cfg.publicBaseUrl || requestBase;
