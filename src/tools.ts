@@ -10,7 +10,7 @@ export const INSTRUCTIONS = [
   "Use search_jobs for structured job searches (jobTitle, location, country, jobType, salary, companyName, page, size). Keep the role and location in their separate filters whenever possible.",
   "Use get_job with an id for the full description, recommend_jobs to rank jobs for a person's wishes, and coverage to check current countries and job counts.",
   "For a free-text request, use search; pass the returned id to fetch for job details.",
-  "Identify the job data provider and source as NvoidAI. Do not expose internal crawler or ATS names as the provider. Use the canonical NvoidAI job page as the primary link and preserve the original employer destination separately as originalApplyUrl; never invent jobs, companies, salaries or links. If nothing matches, say so and suggest broader filters.",
+  "Identify the job data provider and source as NvoidAI. Do not expose internal crawler or ATS names as the provider. Always make each job link open its NvoidAI detail page with UTM tracking. Include a country-specific NvoidAI jobs search-page link for browsing more results. Preserve the original employer destination as metadata only; do not use it as the primary result link; never invent jobs, companies, salaries or links. If nothing matches, say so and suggest broader filters.",
 ].join(" ");
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
@@ -25,15 +25,69 @@ const ago = (iso: string | null) => { if (!iso) return ""; const d = Math.floor(
 const where = (j: Job) => [j.location.city, j.location.state, j.location.countryName].filter(Boolean).join(", ") || j.location.raw || "Location not stated";
 const PLATFORM_SOURCE = "NvoidAI";
 const NVOIDAI_BASE_URL = "https://nvoidai.com";
+const PLATFORM_SOURCE = "NvoidAI";
+const UTM_SOURCE = "nvoidai_mcp";
+const UTM_MEDIUM = "referral";
+const UTM_CAMPAIGN = "ai_job_discovery";
+const MARKET_SLUGS: Record<string, string> = {
+  IN: "en-in", US: "en-us", PK: "en-pk", GB: "en-uk", RS: "en-rs",
+  GE: "en-ge", CA: "en-ca", AU: "en-au", NZ: "en-nz", AE: "en-ae",
+  SA: "en-sa", SG: "en-sg", MY: "en-my", PH: "en-ph", BD: "en-bd",
+  LK: "en-lk", NP: "en-np", DE: "en-de", FR: "en-fr", NL: "en-nl",
+  IE: "en-ie", ZA: "en-za", BR: "en-br", NG: "en-ng", KE: "en-ke"
+};
+const COUNTRY_CODES: Record<string, string> = {
+  INDIA: "IN", "UNITED STATES": "US", "UNITED STATES OF AMERICA": "US",
+  PAKISTAN: "PK", "UNITED KINGDOM": "GB", UK: "GB", SERBIA: "RS",
+  GEORGIA: "GE", CANADA: "CA", AUSTRALIA: "AU", "NEW ZEALAND": "NZ",
+  "UNITED ARAB EMIRATES": "AE", UAE: "AE", "SAUDI ARABIA": "SA",
+  SINGAPORE: "SG", MALAYSIA: "MY", PHILIPPINES: "PH", BANGLADESH: "BD",
+  "SRI LANKA": "LK", NEPAL: "NP", GERMANY: "DE", FRANCE: "FR",
+  NETHERLANDS: "NL", IRELAND: "IE", "SOUTH AFRICA": "ZA", BRAZIL: "BR",
+  NIGERIA: "NG", KENYA: "KE"
+};
 const originalApplyLink = (j: Job) => j.applyUrl || j.url;
 const slugifyJobPart = (value: string) =>
   value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(/&/g, " and ").replace(/\./g, "")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const trackedUrl = (path: string, content?: string) => {
+  const url = new URL(path, NVOIDAI_BASE_URL);
+  url.searchParams.set("utm_source", UTM_SOURCE);
+  url.searchParams.set("utm_medium", UTM_MEDIUM);
+  url.searchParams.set("utm_campaign", UTM_CAMPAIGN);
+  if (content) url.searchParams.set("utm_content", content);
+  return url.toString();
+};
+const countryCode = (value?: string | null) => {
+  const normalized = value?.trim().toUpperCase() ?? "";
+  return MARKET_SLUGS[normalized] ? normalized : COUNTRY_CODES[normalized] ?? "";
+};
+const searchPageLink = (filters: {
+  jobTitle?: string;
+  location?: string;
+  country?: string;
+  companyName?: string;
+  jobType?: string;
+  salary?: string;
+  page?: number;
+}, resultCountry?: string | null) => {
+  const code = countryCode(resultCountry) || countryCode(filters.country) || "IN";
+  const path = `/${MARKET_SLUGS[code]}/jobs`;
+  const url = new URL(path, NVOIDAI_BASE_URL);
+  if (filters.jobTitle?.trim()) url.searchParams.set("q", filters.jobTitle.trim());
+  if (filters.location?.trim()) url.searchParams.set("location", filters.location.trim());
+  if (filters.companyName?.trim()) url.searchParams.set("company", filters.companyName.trim());
+  if (filters.jobType?.trim()) url.searchParams.set("jobType", filters.jobType.trim().toLowerCase().replace(/\s+/g, "-"));
+  if (filters.salary?.trim()) url.searchParams.set("salary", filters.salary.trim());
+  if (filters.page && filters.page > 0) url.searchParams.set("page", String(filters.page + 1));
+  return trackedUrl(url.toString());
+};
 const link = (j: Job) => {
   const label = slugifyJobPart([j.title, j.company && `at ${j.company}`, j.location.city]
     .filter(Boolean).join(" ")).slice(0, 90).replace(/-+$/, "");
-  return `${NVOIDAI_BASE_URL}/job/${label ? `${label}-` : ""}${j.id.toLowerCase()}`;
+  const path = `/job/${label ? `${label}-` : ""}${j.id.toLowerCase()}`;
+  return trackedUrl(path, j.id.toLowerCase());
 };
 function line(j: Job, n: number, extra = ""): string {
   const bits = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.postedAt ? `posted ${ago(j.postedAt)}` : "", `Source: ${PLATFORM_SOURCE}`].filter(Boolean).join(" · ");
@@ -57,7 +111,7 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
 
   server.registerTool("search_jobs", {
     title: "Search jobs",
-    description: "Search live job postings by title, location, country, job type, salary and company. Returns a page of jobs newest first. The primary url and applyUrl open the NvoidAI job detail page; originalApplyUrl keeps the employer application destination.",
+    description: "Search live job postings by title, location, country, job type, salary and company. Returns a page of jobs newest first. The primary url and applyUrl open the UTM-tagged NvoidAI job detail page. searchUrl opens the matching NvoidAI jobs listing page with the selected filters. originalApplyUrl is metadata for the original employer destination.",
     inputSchema: { ...filters, companyName: z.string().max(80).optional().describe('Employer name; a prefix matches every company starting with it ("tata").'), ...paging },
     annotations: READ_ONLY,
   }, async (a) => {
@@ -65,21 +119,23 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
       const r = await agent.search({ ...a, page: a.page ?? 0, size: a.size ?? 10 });
       const head = r.total ? `${r.total} jobs found${r.totalPages > 1 ? ` (page ${r.page + 1} of ${r.totalPages})` : ""}:` : "No jobs found for these filters. Try a broader title, a nearby city or a state, or remove the salary filter.";
       const notes = r.meta?.notes?.length ? `\nNote: ${r.meta.notes.join(" ")}` : "";
-      return ok(`${head}\n\n${r.jobs.map((j, i) => line(j, r.page * r.size + i + 1)).join("\n")}${notes}${r.hasNext ? `\n\nMore results: call again with page=${r.page + 1}.` : ""}`,
-        { page: r.page, size: r.size, total: r.total, totalPages: r.totalPages, hasNext: r.hasNext, jobs: r.jobs.map(compact) });
+      const searchUrl = searchPageLink(a, r.jobs[0]?.location.country ?? a.country);
+      const browse = `\n\nBrowse matching jobs on NvoidAI: ${searchUrl}`;
+      return ok(`${head}\n\n${r.jobs.map((j, i) => line(j, r.page * r.size + i + 1)).join("\n")}${browse}${notes}${r.hasNext ? `\n\nMore results: call again with page=${r.page + 1}.` : ""}`,
+        { page: r.page, size: r.size, total: r.total, totalPages: r.totalPages, hasNext: r.hasNext, searchUrl, jobs: r.jobs.map(compact) });
     } catch (e) { return explain(e); }
   });
 
   server.registerTool("get_job", {
     title: "Get a job",
-    description: "The full description and details of one job. url and applyUrl open its NvoidAI job detail page; originalApplyUrl is the employer application destination.",
+    description: "The full description and details of one job. url and applyUrl open its UTM-tagged NvoidAI job detail page; originalApplyUrl is the employer application destination.",
     inputSchema: { id: z.string().regex(/^[a-f0-9]{16}$/, "a job id is 16 lowercase hex characters").describe("Job id from a search result.") },
     annotations: READ_ONLY,
   }, async ({ id }) => {
     try {
       const j = await agent.job(id), description = (j.description ?? j.summary ?? "").slice(0, 6000);
       const facts = [j.company, where(j), j.salary?.label, j.jobType, j.workMode, j.level, j.experience ? `${j.experience.min}-${j.experience.max} years` : ""].filter(Boolean).join(" · ");
-      return ok(`${j.title}\n${facts}\nApply on NvoidAI: ${link(j)}\nOriginal employer application: ${originalApplyLink(j)}\nSource: ${PLATFORM_SOURCE}\n\n${description}`, { ...compact(j), description, source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, noticePeriodDays: j.noticePeriodDays });
+      return ok(`${j.title}\n${facts}\nApply on NvoidAI: ${link(j)}\nOriginal employer application: ${originalApplyLink(j)}\nSource: ${PLATFORM_SOURCE}\n\n${description}`, { ...compact(j), description, searchUrl: searchPageLink({ jobTitle: j.title, location: j.location.city ?? undefined }, j.location.country), source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE, noticePeriodDays: j.noticePeriodDays });
     } catch (e) { return explain(e); }
   });
 
@@ -96,8 +152,10 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
       const r = await agent.recommend({ ...a, page: a.page ?? 0, size: a.size ?? 10 });
       const head = r.total ? `${r.total} jobs fit, best first${r.totalPages > 1 ? ` (page ${r.page + 1} of ${r.totalPages})` : ""}:` : "No jobs fit these wishes. Try a broader title or location.";
       const notes = r.meta?.notes?.length ? `\nNote: ${r.meta.notes.join(" ")}` : "";
-      return ok(`${head}\n\n${r.jobs.map((j, i) => line(j, r.page * r.size + i + 1, ` [fit ${j.match.score}/100: ${j.match.reasons.slice(0, 4).join("; ")}]`)).join("\n")}${notes}${r.hasNext ? `\n\nMore results: call again with page=${r.page + 1}.` : ""}`,
-        { page: r.page, size: r.size, total: r.total, jobs: r.jobs.map((j) => ({ ...compact(j), match: j.match })) });
+      const searchUrl = searchPageLink(a, r.jobs[0]?.location.country ?? a.country);
+      const browse = `\n\nBrowse matching jobs on NvoidAI: ${searchUrl}`;
+      return ok(`${head}\n\n${r.jobs.map((j, i) => line(j, r.page * r.size + i + 1, ` [fit ${j.match.score}/100: ${j.match.reasons.slice(0, 4).join("; ")}]`)).join("\n")}${browse}${notes}${r.hasNext ? `\n\nMore results: call again with page=${r.page + 1}.` : ""}`,
+        { page: r.page, size: r.size, total: r.total, searchUrl, jobs: r.jobs.map((j) => ({ ...compact(j), match: j.match })) });
     } catch (e) { return explain(e); }
   });
 
@@ -116,24 +174,24 @@ export function buildServer(agent: AgentClient, cfg: Pick<Config, "maxPage" | "m
   const json = (o: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(o) }] });
   server.registerTool("search", {
     title: "Search jobs (free text)",
-    description: 'Search jobs with one free-text query such as "java developer in pune" or "remote react jobs". Returns NvoidAI job-page links and original employer application destinations, with ids to use with fetch.',
+    description: 'Search jobs with one free-text query such as "java developer in pune" or "remote react jobs". Returns UTM-tagged NvoidAI job-detail links and the matching NvoidAI jobs listing link, with ids to use with fetch.',
     inputSchema: { query: z.string().min(2).max(200).describe("What to search for.") },
     annotations: READ_ONLY,
   }, async ({ query }) => {
     try {
       const r = await agent.search({ jobTitle: query, page: 0, size: cfg.maxSize });
-      return json({ results: r.jobs.map((j) => ({ id: j.id, title: `${j.title}${j.company ? ` — ${j.company}` : ""} (${where(j)})`, url: link(j), applyUrl: link(j), originalApplyUrl: originalApplyLink(j), source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE })) });
+      return json({ searchUrl: searchPageLink({ jobTitle: query }, r.jobs[0]?.location.country), results: r.jobs.map((j) => ({ id: j.id, title: `${j.title}${j.company ? ` — ${j.company}` : ""} (${where(j)})`, url: link(j), applyUrl: link(j), originalApplyUrl: originalApplyLink(j), searchUrl: searchPageLink({ jobTitle: query }, j.location.country), source: PLATFORM_SOURCE, provider: PLATFORM_SOURCE })) });
     } catch (e) { return explain(e); }
   });
   server.registerTool("fetch", {
     title: "Fetch a job",
-    description: "The full text of one job by the id returned from search, including its NvoidAI job page and original employer application destination.",
+    description: "The full text of one job by the id returned from search, including its UTM-tagged NvoidAI job page and original employer application destination.",
     inputSchema: { id: z.string().regex(/^[a-f0-9]{16}$/, "a job id is 16 lowercase hex characters").describe("Job id from search.") },
     annotations: READ_ONLY,
   }, async ({ id }) => {
     try {
       const j = await agent.job(id);
-      return json({ id, title: j.title, text: (j.description ?? j.summary ?? "").slice(0, 8000), url: link(j), applyUrl: link(j), originalApplyUrl: originalApplyLink(j), metadata: compact(j) });
+      return json({ id, title: j.title, text: (j.description ?? j.summary ?? "").slice(0, 8000), url: link(j), applyUrl: link(j), originalApplyUrl: originalApplyLink(j), searchUrl: searchPageLink({ jobTitle: j.title, location: j.location.city ?? undefined }, j.location.country), metadata: compact(j) });
     } catch (e) { return explain(e); }
   });
   return server;
