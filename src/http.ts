@@ -62,7 +62,6 @@ export function createApp(cfg: Config, agent = new AgentClient(cfg)) {
     catch (e) { console.error("mcp request failed:", e); if (!res.headersSent) rpcError(res, 500, -32603, "internal error"); }
   });
   // a person who opens the URL in a browser gets the instructions; an MCP client that asks for a stream is told there is none
-  app.get("/mcp/", (_req, res) => res.redirect(308, "/mcp"));
   app.get("/mcp", (req, res) => {
     if (/text\/event-stream/.test(req.header("accept") ?? "")) return void rpcError(res, 405, -32000, "Method not allowed: this server answers POST /mcp");
     res.type("html").send(landing(`${base(req)}/mcp`));
