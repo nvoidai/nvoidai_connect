@@ -68,7 +68,7 @@ describe("public MCP server", () => {
     assert.equal(call.key, KEY);
     assert.deepEqual(Object.fromEntries(call.query), { jobTitle: "java developer", location: "Pune", country: "IN", jobType: "full-time", salary: "10-20", companyName: "acme", page: "0", size: "10" });
     assert.match(text(r), /42 jobs found \(page 1 of 21\)/); assert.match(text(r), /Java Developer 1 — Acme Pvt Ltd · Pune, Maharashtra, India · ₹12–18 LPA/);
-    assert.match(text(r), /apply: https:\/\/boards\.example\/acme\/1\/apply/); assert.match(text(r), /Source: NvoidAI/); assert.equal(r.structuredContent.jobs[0].source, "NvoidAI"); assert.equal(r.structuredContent.jobs[0].provider, "NvoidAI"); assert.match(text(r), /call again with page=1/);
+    assert.match(text(r), /apply: https:\/\/boards\.example\/acme\/1\/apply/); assert.match(text(r), /Source: NvoidAI/); assert.doesNotMatch(text(r), /greenhouse/); assert.equal(r.structuredContent.jobs[0].source, "NvoidAI"); assert.equal(r.structuredContent.jobs[0].provider, "NvoidAI"); assert.match(text(r), /call again with page=1/);
     assert.equal(r.structuredContent.total, 42); assert.equal(r.structuredContent.jobs.length, 2); assert.equal(r.structuredContent.jobs[0].applyUrl, "https://boards.example/acme/1/apply");
     await c.close();
   });
@@ -149,7 +149,7 @@ describe("public MCP server", () => {
     assert.equal((await fetch(`${url}/health`)).status, 200);
     const logo = await fetch(`${url}/mcp/assets/logo.svg`); assert.equal(logo.status, 200); assert.match(await logo.text(), /<svg/);
     const manifest = await fetch(`${url}/mcp/assets/site.webmanifest`); assert.equal(manifest.status, 200); assert.match(await manifest.text(), /NvoidAI Connect/);
-    const info = await (await fetch(`${url}/mcp/info`)).json(); assert.equal(info.authentication, "Authorization: Bearer <key>"); assert.equal(info.tools.length, 6);
+    const info = await (await fetch(`${url}/mcp/info`)).json(); assert.equal(info.authentication, "Authorization: Bearer <key>"); assert.equal(info.name, "nvoidai-connect"); assert.equal(info.title, "NvoidAI"); assert.equal(info.mcp, "https://connect.example.com/mcp"); assert.equal(info.tools.length, 6);
     const sse = await fetch(`${url}/mcp`, { headers: { accept: "text/event-stream", authorization: "Bearer private-1" } }); assert.equal(sse.status, 405);
   });
 
