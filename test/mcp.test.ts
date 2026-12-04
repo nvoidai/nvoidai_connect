@@ -149,7 +149,7 @@ describe("public MCP server", () => {
     assert.equal((await fetch(`${url}/health`)).status, 200);
     const logo = await fetch(`${url}/mcp/assets/logo.svg`); assert.equal(logo.status, 200); assert.match(await logo.text(), /<svg/);
     const manifest = await fetch(`${url}/mcp/assets/site.webmanifest`); assert.equal(manifest.status, 200); assert.match(await manifest.text(), /NvoidAI Connect/);
-    const info = await (await fetch(`${url}/mcp/info`)).json(); assert.equal(info.authentication, "Authorization: Bearer <key>"); assert.equal(info.name, "nvoidai-connect"); assert.equal(info.title, "NvoidAI"); assert.equal(info.mcp, "https://connect.example.com/mcp"); assert.equal(info.tools.length, 6);
+    const info = await (await fetch(`${url}/mcp/info`)).json(); assert.equal(info.authentication, "Authorization: Bearer <key>"); assert.equal(info.name, "nvoidai-connect"); assert.equal(info.title, "NvoidAI"); assert.equal(info.mcp, `${url}/mcp`); assert.equal(info.tools.length, 6);
     const sse = await fetch(`${url}/mcp`, { headers: { accept: "text/event-stream", authorization: "Bearer private-1" } }); assert.equal(sse.status, 405);
   });
 
